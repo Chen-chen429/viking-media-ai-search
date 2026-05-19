@@ -1,0 +1,64 @@
+{
+  "SearchConfig": {
+    "RetrieveConfigs": [
+      {
+        "DatasetID": "<YOUR_DATASET_ID>",
+        "MaxRecallNum": 200,
+        "EnableImage": true,
+        "DenseWeight": 0.6,
+        "TextWeight": 0.4,
+        "RerankEnabled": true,
+        "RerankTopK": 50,
+        "Mode": 1,
+        "SortRules": [
+          {
+            "Field": "score_final",
+            "Order": "desc",
+            "Enable": true
+          }
+        ],
+        "CorrectionConfig": {
+          "Enable": true,
+          "Mode": "auto"
+        },
+        "QueryConfig": {
+          "ImageInstruction": "基于图片的整体内容召回相似的图片素材，关注画面主题、构图风格、色彩氛围等视觉特征",
+          "InstructionType": "preset_image"
+        },
+        "EnableRerankWithHot": true,
+        "RerankModel": "gte-rerank",
+        "RerankDoubaoConfig": {
+          "ItemFeature": "text",
+          "Instruction": "- 优先推荐评分高（score_final值大）的高质量素材\n- 判断召回的图片是否与query匹配"
+        },
+        "FacetConfig": {
+          "Enable": true,
+          "Facets": [
+            {
+              "Name": "评分",
+              "Field": "score_final",
+              "MaxFacetBuckets": 10,
+              "NumberRanges": []
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "QueryCompletionConfig": {
+    "SugMaxRecallNum": 10,
+    "SugMinNum": 2,
+    "Enable": true
+  },
+  "WantToSearchConfig": {
+    "MinWordLength": 2,
+    "MaxWordLength": 10,
+    "WordNum": 5,
+    "Enable": true
+  },
+  "OverviewConfig": {
+    "Mode": "ondemand",
+    "TriggerPrompt": "- 当 query 是探索型问题、比较型问题时触发",
+    "ContentPrompt": "- 先概括当前搜索结果的整体主题和风格特点"
+  }
+}

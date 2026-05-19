@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>AI 素材平台 Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f3f4f6; }
+        .masonry-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+            grid-auto-flow: dense;
+        }
+        .img-card {
+            break-inside: avoid;
+            margin-bottom: 1rem;
+        }
+        .fade-enter-active, .fade-leave-active {
+            transition: opacity 0.3s ease;
+        }
+        .fade-enter-from, .fade-leave-to {
+            opacity: 0;
+        }
+        @keyframes fly-up {
+            0% { transform: translateY(0) scale(1); opacity: 0.8; }
+            100% { transform: translateY(-30px) scale(1.5); opacity: 0; }
+        }
+        /* 隐藏滚动条但保留功能 */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="app" class="min-h-screen flex flex-col">
+        <!-- Header -->
+        <header class="bg-white shadow-sm sticky top-0 z-10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                    <div class="flex items-center">
+                        <span class="text-2xl font-bold text-indigo-600 mr-2">✨</span>
+                        <span class="text-xl font-bold text-gray-900 whitespace-nowrap">AI 素材平台</span>
+                    </div>
+                    
+                    <div class="w-full max-w-2xl relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        </div>
+                        <input v-model="searchQuery" @input="handleSearch" @keyup.enter="handleSearch" type="text" class="block w-full pl-12 pr-20 py-3 border border-gray-300 rounded-full leading-5 bg-gray-50 placeholder-gray-500 focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-colors shadow-sm" placeholder="搜索图片、场景或描述...">
+                        
+                        <div class="absolute inset-y-0 right-0 pr-2 flex items-center gap-1">
+                            <button v-if="searchQuery" @click="searchQuery = ''; handleSearch()" class="p-1 flex items-center justify-center text-gray-400 hover:text-gray-600 transition-colors" title="清除搜索">
+                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            </button>
+                            <label class="p-1 flex items-center justify-center text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer" title="图片搜索">
+                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                <input type="file" class="hidden" accept="image/*" @change="handleImageSearch">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+            
+            <div v-if="!searchQuery">
+                <div class="mb-6 flex justify-between items-end">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-900">猜你喜欢</h2>
+                        <p class="text-gray-500 mt-1">基于您的历史偏好为您推荐</p>
+                    </div>
+                    <button @click="refreshRecommend" class="flex items-center text-sm text-indigo-600 hover:text-indigo-800">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        换一批
+                    </button>
+                </div>
+                
+                <div v-if="loading" class="flex justify-center py-20">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+                </div>
+                
+                <div v-else class="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
+                    <div v-for="item in recommendList" :key="item.img_id" class="img-card bg-white rounded-lg shadow overflow-hidden hover:shadow-lg transition-shadow cursor-pointer group" @click="openPreview(item)">
+                        <div class="relative">
+                            <img :src="item.img_path1" :alt="item.cn_subject.join(',')" class="w-full h-auto object-cover" loading="lazy" referrerpolicy="no-referrer">
+                            <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300"></div>
+                        </div>
+                        <div class="p-4">
+                            <div class="flex flex-wrap gap-1 mb-2">
+                                <span v-for="tag in item.cn_subject" :key="tag" class="px-2 py-1 bg-indigo-50 text-indigo-600 text-xs rounded-md">
+                                    {{ tag }}
+                                </span>
+                            </div>
+                            <p class="text-sm text-gray-700 line-clamp-2">{{ item.translated_img_des }}</p>
+                            <div class="mt-2 flex items-center text-xs text-gray-500">
+                                <span class="text-yellow-500 mr-1">★</span>
+                                {{ item.score_final.toFixed(1) }} 质量评分
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div v-else>
+                <div class="mb-6 flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-900">搜索结果</h2>
+                        <p class="text-gray-500 mt-1">找到与 "{{ searchQuery }}" 相关的素材</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="text-sm text-gray-500 py-1">热门搜索:</span>
+                        <button v-for="tag in hotTags" :key="tag" @click="searchQuery = tag; handleSearch()" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm rounded-full transition-colors">
+                            {{ tag }}
+                        </button>
+                    </div>
+                </div>
+                
+                <div v-if="loading" class="flex justify-center py-20">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+                </div>
+                
+                <div v-else-if="searchList.length === 0" class="text-center py-20 text-gray-500">
+                    <svg class="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    没有找到相关素材，换个词试试吧
+                </div>
+
+                <div v-else class="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
+                    <div v-for="item in searchList" :key="item.img_id" class="img-card bg-white rounded-lg shadow overflow-hidden hover:shadow-lg transition-shadow cursor-pointer group" @click="openPreview(item)">
+                        <div class="relative">
+                            <img :src="item.img_path1" :alt="item.cn_subject.join(',')" class="w-full h-auto object-cover" loading="lazy" referrerpolicy="no-referrer">
+                            <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300"></div>
+                        </div>
+                        <div class="p-4">
+                            <div class="flex flex-wrap gap-1 mb-2">
+                                <span v-for="tag in item.cn_subject" :key="tag" class="px-2 py-1 bg-indigo-50 text-indigo-600 text-xs rounded-md">
+                                    {{ tag }}
+                                </span>
+                            </div>
+                            <p class="text-sm text-gray-700 line-clamp-2" v-html="highlightText(item.translated_img_des, searchQuery)"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Floating Chat -->
+        <div class="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+            <!-- Chat Window -->
+            <Transition name="fade">
+                <div v-if="isChatOpen" class="bg-white rounded-2xl shadow-2xl border border-gray-100 w-80 sm:w-96 h-[500px] mb-4 flex flex-col overflow-hidden">
+                    <div class="bg-indigo-600 p-4 text-white flex justify-between items-center shadow-md z-10">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl">✨</span>
+                            <span class="font-medium">AI 助手</span>
+                        </div>
+                        <button @click="isChatOpen = false" class="text-white hover:text-indigo-200 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>
+                    
+                    <div class="flex-1 p-4 overflow-y-auto bg-gray-50 flex flex-col gap-4" ref="chatContainer">
+                        <div v-for="(msg, idx) in chatMessages" :key="idx" :class="['max-w-[85%] rounded-2xl px-4 py-3 text-sm', msg.role === 'user' ? 'bg-indigo-600 text-white self-end rounded-br-none' : 'bg-white border border-gray-100 text-gray-800 self-start rounded-bl-none shadow-sm']">
+                            <div class="leading-relaxed" v-html="formatChatMsg(msg.content)"></div>
+                            <!-- 如果有推荐的素材 -->
+                            <div v-if="msg.related_items && msg.related_items.length > 0" class="mt-3 flex gap-2 overflow-x-auto hide-scrollbar pb-1">
+                                <img v-for="item in msg.related_items" :key="item._id" :src="item.display_fields.img_path1" class="w-16 h-16 object-cover rounded-md cursor-pointer border border-gray-200 hover:border-indigo-400 transition-colors" @click="openPreview(item.display_fields)" referrerpolicy="no-referrer">
+                            </div>
+                        </div>
+                        <div v-if="isChatLoading" class="bg-white border border-gray-100 text-gray-800 self-start rounded-2xl rounded-bl-none shadow-sm px-4 py-4">
+                            <div class="flex gap-1.5 items-center">
+                                <div class="w-2 h-2 bg-indigo-400 rounded-full animate-bounce"></div>
+                                <div class="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                                <div class="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style="animation-delay: 0.4s"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-3 bg-white border-t border-gray-100 shadow-inner z-10">
+                        <div class="relative flex items-center">
+                            <input v-model="chatInput" @keyup.enter="sendChatMessage" type="text" class="w-full bg-gray-100 rounded-full pl-4 pr-12 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:bg-white transition-colors border border-transparent focus:border-indigo-500" placeholder="问我关于素材的任何问题...">
+                            <button @click="sendChatMessage" :disabled="!chatInput.trim() || isChatLoading" class="absolute right-1.5 p-1.5 bg-indigo-600 text-white rounded-full disabled:opacity-50 hover:bg-indigo-700 transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </Transition>
+
+            <!-- Toggle Button -->
+            <button @click="isChatOpen = !isChatOpen" class="w-14 h-14 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full shadow-lg flex items-center justify-center transition-transform hover:scale-105 active:scale-95 relative">
+                <svg v-if="!isChatOpen" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+                <svg v-else class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                <!-- 小红点提示 -->
+                <span v-if="!isChatOpen" class="absolute top-0 right-0 flex h-3 w-3">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500 border-2 border-white"></span>
+                </span>
+            </button>
+        </div>
+
+        <!-- Preview Modal -->
+        <Transition name="fade">
+            <div v-if="previewItem" class="fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+                <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+                    <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" @click="previewItem = null"></div>
+                    <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+                    <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full">
+                        <div class="bg-white">
+                            <div class="sm:flex">
+                                <div class="sm:w-2/3 bg-gray-100 flex items-center justify-center min-h-[400px]">
+                                    <img :src="previewItem.img_path1" class="max-w-full max-h-[80vh] object-contain" referrerpolicy="no-referrer">
+                                </div>
+                                <div class="sm:w-1/3 p-6 flex flex-col">
+                                    <div class="flex justify-between items-start">
+                                        <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">素材详情</h3>
+                                        <button @click="previewItem = null" class="text-gray-400 hover:text-gray-500">
+                                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                        </button>
+                                    </div>
+                                    <div class="mt-6 flex-grow">
+                                        <h4 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">主体标签</h4>
+                                        <div class="flex flex-wrap gap-2 mb-6">
+                                            <span v-for="tag in previewItem.cn_subject" :key="tag" class="px-3 py-1 bg-indigo-100 text-indigo-800 text-sm rounded-full">
+                                                {{ tag }}
+                                            </span>
+                                        </div>
+                                        
+                                        <h4 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">画面描述</h4>
+                                        <p class="text-sm text-gray-900 mb-6">{{ previewItem.translated_img_des }}</p>
+                                        
+                                        <h4 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">英文原意</h4>
+                                        <p class="text-sm text-gray-700 mb-6">{{ previewItem.subject.join(', ') }}</p>
+
+                                        <div class="flex items-center text-sm">
+                                            <span class="text-gray-500 mr-2">质量评分:</span>
+                                            <span class="font-bold text-gray-900">{{ previewItem.score_final.toFixed(2) }}</span>
+                                        </div>
+                                        <div class="flex items-center text-sm mt-2">
+                                            <span class="text-gray-500 mr-2">素材 ID:</span>
+                                            <span class="text-gray-700 font-mono">{{ previewItem.img_id }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="mt-6 pt-6 border-t border-gray-200">
+                                        <h4 class="text-sm font-medium text-gray-900 mb-4">相似素材</h4>
+                                        <div v-if="loadingSimilar" class="flex space-x-3 overflow-x-auto pb-2 hide-scrollbar">
+                                            <div v-for="i in 4" :key="i" class="flex-none w-24 h-24 bg-gray-200 animate-pulse rounded-md"></div>
+                                        </div>
+                                        <div v-else class="flex space-x-3 overflow-x-auto pb-2 hide-scrollbar">
+                                            <div v-for="item in similarList" :key="item.img_id" 
+                                                 class="flex-none w-24 h-24 relative rounded-md overflow-hidden cursor-pointer border border-transparent hover:border-indigo-500 transition-colors"
+                                                 @click="openPreview(item)">
+                                                <img :src="item.img_path1" class="w-full h-full object-cover" loading="lazy" referrerpolicy="no-referrer">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-6 pt-6 border-t border-gray-200 flex gap-3">
+                                        <button @click="handleDownload" :class="['flex-1 text-white px-4 py-2 rounded-md transition-all shadow-sm font-medium relative overflow-hidden', isDownloading ? 'bg-green-500 scale-95' : 'bg-indigo-600 hover:bg-indigo-700']">
+                                            <span :class="{'opacity-0': isDownloading}">下载素材</span>
+                                            <div v-if="isDownloading" class="absolute inset-0 flex items-center justify-center">
+                                                <svg class="w-5 h-5 animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                            </div>
+                                        </button>
+                                        <button @click="toggleLike" :class="['px-4 py-2 border rounded-md transition-all shadow-sm relative overflow-hidden', isLiked ? 'border-red-200 bg-red-50' : 'border-gray-300 hover:bg-gray-50']">
+                                            <svg :class="['h-5 w-5 transition-transform duration-300', isLiked ? 'text-red-500 scale-125 fill-current' : 'text-gray-600']" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                                            </svg>
+                                            <!-- 爱心漂浮动画元素 -->
+                                            <span v-if="showHeartAnimation" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                                <svg class="h-6 w-6 text-red-500 fill-current animate-ping opacity-0" style="animation: fly-up 1s ease-out forwards;" viewBox="0 0 24 24">
+                                                    <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                                                </svg>
+                                            </span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </Transition>
+    </div>
+
+    <script>
+        const { createApp, ref, onMounted } = Vue
+
+        createApp({
+            setup() {
+                const allData = ref([])
+                const recommendList = ref([])
+                const searchList = ref([])
+                const searchQuery = ref('')
+                const loading = ref(true)
+                const previewItem = ref(null)
+                const isLiked = ref(false)
+                const showHeartAnimation = ref(false)
+                const isDownloading = ref(false)
+                const similarList = ref([])
+                const loadingSimilar = ref(false)
+                
+                // Chat variables
+                const isChatOpen = ref(false)
+                const chatMessages = ref([{role: 'assistant', content: '你好！我是你的 AI 素材助手。你可以让我帮你找特定风格的图片，或者询问素材建议。'}])
+                const chatInput = ref('')
+                const isChatLoading = ref(false)
+                const chatContainer = ref(null)
+                
+                const hotTags = ['赛道', '跑车', '仓库', '路', '房间']
+
+                // 随机打乱数组用于推荐
+                const shuffleArray = (array) => {
+                    const newArr = [...array]
+                    for (let i = newArr.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [newArr[i], newArr[j]] = [newArr[j], newArr[i]]
+                    }
+                    return newArr
+                }
+
+                // 加载推荐数据
+                const loadRecommend = async () => {
+                    try {
+                        loading.value = true
+                        const response = await fetch('/api/recommend')
+                        const data = await response.json()
+                        // 兼容搜索 fallback 和推荐的返回结构
+                        const results = data.result?.rec_results || data.result?.search_results || []
+                        recommendList.value = results.map(item => item.display_fields || item)
+                    } catch (error) {
+                        console.error('Failed to load recommend data:', error)
+                    } finally {
+                        loading.value = false
+                    }
+                }
+
+                // 刷新推荐
+                const refreshRecommend = () => {
+                    loadRecommend()
+                }
+
+                const handleImageSearch = async (event) => {
+                    const file = event.target.files[0]
+                    if (!file) return
+                    
+                    const reader = new FileReader()
+                    reader.onload = async (e) => {
+                        const base64 = e.target.result
+                        
+                        try {
+                            loading.value = true
+                            searchQuery.value = "正在识别图片..."
+                            
+                            const response = await fetch('/api/search_image', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ image: base64 })
+                            })
+                            const data = await response.json()
+                            
+                            if (data.caption) {
+                                searchQuery.value = data.caption
+                            } else {
+                                searchQuery.value = "图片搜索"
+                            }
+                            
+                            const results = data.result?.search_results || []
+                            searchList.value = results.map(item => item.display_fields || item)
+                        } catch (error) {
+                            console.error('Image search failed:', error)
+                            searchQuery.value = ''
+                        } finally {
+                            loading.value = false
+                        }
+                    }
+                    reader.readAsDataURL(file)
+                    // 清空 input 值，允许重复上传同一张图片
+                    event.target.value = ''
+                }
+
+                // 处理搜索
+                let searchTimeout
+                const handleSearch = () => {
+                    clearTimeout(searchTimeout)
+                    searchTimeout = setTimeout(async () => {
+                        const query = searchQuery.value.trim()
+                        if (!query) {
+                            searchList.value = []
+                            return
+                        }
+                        
+                        try {
+                            loading.value = true
+                            const response = await fetch('/api/search?q=' + encodeURIComponent(query))
+                            const data = await response.json()
+                            const results = data.result?.search_results || []
+                            searchList.value = results.map(item => item.display_fields || item)
+                        } catch (error) {
+                            console.error('Search failed:', error)
+                        } finally {
+                            loading.value = false
+                        }
+                    }, 500) // 防抖
+                }
+
+                const openPreview = async (item) => {
+                    previewItem.value = item
+                    isLiked.value = false
+                    
+                    // 获取相似素材
+                    loadingSimilar.value = true
+                    similarList.value = []
+                    try {
+                        const tags = item.cn_subject.join(' ') || item.subject.join(' ')
+                        const response = await fetch('/api/search?q=' + encodeURIComponent(tags) + '&size=6')
+                        const data = await response.json()
+                        const results = data.result?.search_results || []
+                        // 过滤掉自己
+                        similarList.value = results
+                            .map(r => r.display_fields || r)
+                            .filter(r => r.img_id !== item.img_id)
+                            .slice(0, 5)
+                    } catch (error) {
+                        console.error('Failed to load similar items:', error)
+                    } finally {
+                        loadingSimilar.value = false
+                    }
+                }
+
+                const toggleLike = () => {
+                    isLiked.value = !isLiked.value
+                    if (isLiked.value) {
+                        showHeartAnimation.value = true
+                        setTimeout(() => {
+                            showHeartAnimation.value = false
+                        }, 1000)
+                    }
+                }
+
+                const handleDownload = () => {
+                    if (isDownloading.value) return
+                    isDownloading.value = true
+                    setTimeout(() => {
+                        isDownloading.value = false
+                        // 模拟触发下载
+                        const a = document.createElement('a')
+                        a.href = previewItem.value.img_path1
+                        a.download = `material_${previewItem.value.img_id}.png`
+                        document.body.appendChild(a)
+                        a.click()
+                        document.body.removeChild(a)
+                    }, 800)
+                }
+
+                const scrollToBottom = () => {
+                    setTimeout(() => {
+                        if (chatContainer.value) {
+                            chatContainer.value.scrollTop = chatContainer.value.scrollHeight
+                        }
+                    }, 50)
+                }
+
+                const sendChatMessage = async () => {
+                    const text = chatInput.value.trim()
+                    if (!text || isChatLoading.value) return
+                    
+                    chatMessages.value.push({ role: 'user', content: text })
+                    chatInput.value = ''
+                    isChatLoading.value = true
+                    scrollToBottom()
+                    
+                    try {
+                        const response = await fetch('/api/chat?q=' + encodeURIComponent(text))
+                        const data = await response.json()
+                        chatMessages.value.push({
+                            role: 'assistant',
+                            content: data.content || '抱歉，我没有听懂。',
+                            related_items: data.related_items || []
+                        })
+                    } catch (error) {
+                        chatMessages.value.push({ role: 'assistant', content: '哎呀，网络好像出了一点问题，请稍后再试。' })
+                    } finally {
+                        isChatLoading.value = false
+                        scrollToBottom()
+                    }
+                }
+
+                const formatChatMsg = (text) => {
+                    if (!text) return ''
+                    return text.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                }
+
+                const highlightText = (text, query) => {
+                    if (!query) return text;
+                    const regex = new RegExp(`(${query})`, 'gi');
+                    return text.replace(regex, '<span class="bg-yellow-200 text-yellow-900">$1</span>');
+                }
+
+                onMounted(() => {
+                    loadRecommend()
+                })
+
+                return {
+                    recommendList,
+                    searchList,
+                    searchQuery,
+                    loading,
+                    hotTags,
+                    previewItem,
+                    isLiked,
+                    showHeartAnimation,
+                    isDownloading,
+                    similarList,
+                    loadingSimilar,
+                    
+                    isChatOpen,
+                    chatMessages,
+                    chatInput,
+                    isChatLoading,
+                    chatContainer,
+                    
+                    refreshRecommend,
+                    handleSearch,
+                    handleImageSearch,
+                    openPreview,
+                    toggleLike,
+                    handleDownload,
+                    sendChatMessage,
+                    formatChatMsg,
+                    highlightText
+                }
+            }
+        }).mount('#app')
+    </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "Count": 20,
+  "FilterRuleID": "",
+  "Impression": {
+    "TimeWindowSeconds": 60,
+    "MaxSize": 100,
+    "ExposureCfg": {
+      "TimeWindowSeconds": 3600,
+      "MaxSize": 100
+    }
+  },
+  "DegradeRuleID": "rule-hMhYJ095fU",
+  "Suggest": {
+    "SuggestRawPrompt": "## 角色身份：\n智能推荐理由生成专家。"
+  },
+  "ColdStartConfig": {
+    "Enable": true,
+    "ItemConditionType": "import_time",
+    "ImportTimeWindowHours": 24,
+    "ExposureThreshold": 100,
+    "MaxInjectCount": 10,
+    "Name": "全局冷启动保底策略"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "DataFieldConfig": {
+    "IndexFields": [
+      "img_path1",
+      "cn_subject",
+      "score_final",
+      "subject",
+      "translated_img_des"
+    ],
+    "FilterFields": [
+      "img_id",
+      "score_final"
+    ],
+    "SuggestFields": [
+      "cn_subject",
+      "subject"
+    ],
+    "ImageIndexFields": [
+      "img_path1"
+    ],
+    "ChatFields": [
+      "cn_subject",
+      "subject",
+      "translated_img_des"
+    ],
+    "FieldDescMap": {
+      "cn_subject": "中文主题描述",
+      "img_id": "图片的唯一标识符",
+      "img_path1": "图片的路径信息",
+      "score_final": "最终得分",
+      "subject": "英文主题描述",
+      "translated_img_des": "翻译后的图片描述"
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "Name": "media-user-event-0518",
+  "Type": 4,
+  "Description": "素材库用户行为数据集，记录用户的点击、浏览、收藏等行为",
+  "Schema": [
+    {
+      "Name": "user_id",
+      "Type": 1,
+      "Meaning": "用户唯一标识",
+      "Required": true,
+      "BizAttr": 42
+    },
+    {
+      "Name": "item_id",
+      "Type": 1,
+      "Meaning": "行为对象的ID（素材ID）",
+      "Required": true,
+      "BizAttr": 41
+    },
+    {
+      "Name": "event_type",
+      "Type": 1,
+      "Meaning": "行为类型（如 click、view、collect、share 等）",
+      "Required": true,
+      "BizAttr": 51
+    },
+    {
+      "Name": "event_timestamp",
+      "Type": 3,
+      "Meaning": "行为发生的时间戳（毫秒）",
+      "Required": true,
+      "BizAttr": 52
+    },
+    {
+      "Name": "event_scene",
+      "Type": 1,
+      "Meaning": "行为发生的场景（如 home、search、detail 等）",
+      "Required": true,
+      "BizAttr": 53
+    },
+    {
+      "Name": "page",
+      "Type": 1,
+      "Meaning": "行为发生的页面",
+      "Required": false
+    },
+    {
+      "Name": "pos_id",
+      "Type": 3,
+      "Meaning": "位置ID，用于定位物品在页面中的位置",
+      "Required": false
+    },
+    {
+      "Name": "parent_item_id",
+      "Type": 3,
+      "Meaning": "父物品的ID（用于相关推荐场景）",
+      "Required": false
+    },
+    {
+      "Name": "trace_id",
+      "Type": 1,
+      "Meaning": "追踪ID，用于关联和追踪一系列操作",
+      "Required": false
+    }
+  ]
+}

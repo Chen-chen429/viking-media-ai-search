@@ -1,0 +1,25 @@
+# Dataset files
+*.jsonl
+*.json
+!optimized-search.json
+!optimized-recommend.json
+!dataset-update-chat.json
+!user-event-dataset-create.json
+
+# Binaries and executables
+vs
+Viking*
+*.macos
+*.exe
+
+# Logs and outputs
+chat_out.txt
+*.log
+
+# OS generated files
+.DS_Store
+
+# Virtual environment (if any)
+venv/
+env/
+__pycache__/

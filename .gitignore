@@ -1,6 +1,8 @@
 # Dataset files
 *.jsonl
 *.json
+!素材平台数据集.jsonl
+!行为数据.jsonl
 !optimized-search.json
 !optimized-recommend.json
 !dataset-update-chat.json

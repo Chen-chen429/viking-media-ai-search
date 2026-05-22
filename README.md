@@ -1,6 +1,6 @@
 # Viking AI Search - 多模态智能素材库最佳实践
 
-本项目展示了如何使用 [Viking AI 搜索 CLI](https://www.volcengine.com/docs/84313/1495914) 快速构建一个多模态智能素材库。通过本指南，你可以实现从 0 到 1 的应用搭建，并体验自动化策略评测与调优（A/B Test）闭环。
+本项目展示了如何使用 [Viking AI 搜索 CLI](https://github.com/volcengine/SearchCLI) 快速构建一个多模态智能素材库。通过本指南，你可以实现从 0 到 1 的应用搭建，并体验自动化策略评测与调优（A/B Test）闭环。
 
 ## 🌟 核心特性
 - **开箱即用**：使用 CLI 一键完成数据集创建、清洗和导入。
